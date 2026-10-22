@@ -59,8 +59,8 @@ jobs:
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BUILD_TOOLS/apksigner sign --ks /tmp/release.keystore \
-            --ks-pass "${{ secrets.KEYSTORE_PASSWORD }}" --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
-            --key-pass "${{ secrets.KEY_PASSWORD }}" \
+            --ks-pass "pass:${{ secrets.KEYSTORE_PASSWORD }}" --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+            --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
             --out app/build/outputs/apk/release/app-release-signed.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
           $BUILD_TOOLS/apksigner verify --print-certs app/build/outputs/apk/release/app-release-signed.apk | head -5
