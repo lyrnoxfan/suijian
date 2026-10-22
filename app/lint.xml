@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+      Adaptive launcher icons must live in mipmap-anydpi-v26 for AAPT, even though minSdk is 26.
+      The folder qualifier is therefore intentional.
+    -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+
+    <!-- dataExtractionRules is honoured on Android 12+; allowBackup=false covers older versions. -->
+    <issue id="DataExtractionRules">
+        <ignore path="src/main/AndroidManifest.xml" />
+    </issue>
+</lint>
