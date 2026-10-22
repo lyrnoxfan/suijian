@@ -57,16 +57,16 @@ jobs:
       - name: Sign release APK
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
+          echo -n "${{ secrets.KEYSTORE_PASSWORD }}" > /tmp/ks-pass.txt
+          echo -n "${{ secrets.KEY_PASSWORD }}" > /tmp/key-pass.txt
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BUILD_TOOLS/apksigner sign --ks /tmp/release.keystore \
-            --ks-pass:env KEYSTORE_PASSWORD --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
-            --key-pass:env KEY_PASSWORD \
+            --ks-pass:file /tmp/ks-pass.txt --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+            --key-pass:file /tmp/key-pass.txt \
             --out app/build/outputs/apk/release/app-release-signed.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
           $BUILD_TOOLS/apksigner verify --print-certs app/build/outputs/apk/release/app-release-signed.apk | head -5
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          shred -u /tmp/ks-pass.txt /tmp/key-pass.txt /tmp/release.keystore 2>/dev/null || rm -f /tmp/ks-pass.txt /tmp/key-pass.txt /tmp/release.keystore
 
       - name: Upload test reports
         if: always()
