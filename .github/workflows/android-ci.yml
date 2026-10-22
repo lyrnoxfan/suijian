@@ -54,17 +54,25 @@ jobs:
       - name: Build release APK
         run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
+      - name: Install latest build-tools
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "build-tools;35.0.0" 2>&1 | tail -2
+          ls -d $ANDROID_HOME/build-tools/*/
+
       - name: Sign release APK
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          $BUILD_TOOLS/apksigner sign --ks /tmp/release.keystore \
-            --ks-pass "pass:${{ secrets.KEYSTORE_PASSWORD }}" --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
-            --key-pass "pass:${{ secrets.KEY_PASSWORD }}" \
+          BT=$ANDROID_HOME/build-tools/35.0.0
+          $BT/apksigner sign --ks /tmp/release.keystore \
+            --ks-pass:env KS_PASS --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+            --key-pass:env KEY_PASS \
             --out app/build/outputs/apk/release/app-release-signed.apk \
             app/build/outputs/apk/release/app-release-unsigned.apk
-          $BUILD_TOOLS/apksigner verify --print-certs app/build/outputs/apk/release/app-release-signed.apk | head -5
+          $BT/apksigner verify --print-certs app/build/outputs/apk/release/app-release-signed.apk | head -5
           shred -u /tmp/release.keystore 2>/dev/null || rm -f /tmp/release.keystore
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
 
       - name: Upload test reports
         if: always()
