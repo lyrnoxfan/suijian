@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test, lint and build debug APK
+    name: Test, lint and build APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -51,6 +51,23 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Build release APK
+        run: ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Sign release APK
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BUILD_TOOLS/apksigner sign --ks /tmp/release.keystore \
+            --ks-pass:env KEYSTORE_PASSWORD --ks-key-alias "${{ secrets.KEY_ALIAS }}" \
+            --key-pass:env KEY_PASSWORD \
+            --out app/build/outputs/apk/release/app-release-signed.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          $BUILD_TOOLS/apksigner verify --print-certs app/build/outputs/apk/release/app-release-signed.apk | head -5
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,5 +86,14 @@ jobs:
         with:
           name: suijian-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload release APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suijian-release-apk
+          path: app/build/outputs/apk/release/app-release-signed.apk
           retention-days: 30
           if-no-files-found: error
