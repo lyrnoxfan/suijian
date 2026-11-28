@@ -656,6 +656,96 @@ private fun FolderManagerSheet(
         }
     }
 
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg)
+                .padding(bottom = Spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Text(
+                "管理文件夹",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("新文件夹名称") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(Radii.field),
+                )
+                Spacer(Modifier.width(Spacing.sm))
+                PrimaryButton(
+                    text = "新建",
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        onCreate(newName.trim())
+                        newName = ""
+                    },
+                )
+            }
+            if (folders.isEmpty()) {
+                Text(
+                    "还没有文件夹。创建后可以把笔记分类整理；删除文件夹不会删除笔记。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            } else {
+                folders.forEach { folder ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = TouchTarget.min),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Folder,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(Spacing.sm))
+                        Text(
+                            folder.name,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        TextButton(
+                            onClick = { renaming = folder },
+                            modifier = Modifier.heightIn(min = TouchTarget.min),
+                        ) { Text("重命名", color = colors.textSecondary) }
+                        TextButton(
+                            onClick = { deleting = folder },
+                            modifier = Modifier.heightIn(min = TouchTarget.min),
+                        ) { Text("删除", color = colors.warning) }
+                    }
+                }
+            }
+        }
+    }
+
+    renaming?.let { folder ->
+        RenameFolderDialog(
+            folder = folder,
+            onDismiss = { renaming = null },
+            onConfirm = { name ->
+                onRename(folder, name)
+                renaming = null
+            },
+        )
+    }
+
     deleting?.let { folder ->
         DeleteFolderDialog(
             folder = folder,
